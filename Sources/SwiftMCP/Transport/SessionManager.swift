@@ -9,7 +9,7 @@ import Foundation
 import NIO
 
 actor SessionManager {
-    private var sessions: [UUID: Session] = [:]
+    public var sessions: [UUID: Session] = [:]
     private weak var transport: (any Transport)?
 
     // OAuth state management removed - using transparent proxy instead

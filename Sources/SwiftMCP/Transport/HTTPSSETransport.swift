@@ -397,4 +397,22 @@ public final class HTTPSSETransport: Transport, @unchecked Sendable {
         let message = SSEMessage(data: string)
         await session.sendSSE(message)
     }
+    
+    public func sendBroadcast(method: String, params: [String: AnyCodable]) async throws {
+        let sessions = await sessionManager.sessions        
+        for session in sessions {
+            // Create deep copy of params to prevent data races
+            // 为每个session创建独立深拷贝并改进错误处理
+            do {
+                let data = try JSONEncoder().encode(params)
+                let threadSafeParams = try JSONDecoder().decode([String: AnyCodable].self, from: data)
+                // 使用不可变参数发送消息
+                try? await session.value.sendCommonMsg(method: method, params: threadSafeParams)
+            } catch {
+                // 单个session失败不影响整体广播，仅记录错误
+                print("Failed to create thread-safe params for session: \(error)")
+            }
+        }
+    }
 }
+

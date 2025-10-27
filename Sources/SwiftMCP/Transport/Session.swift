@@ -291,4 +291,22 @@ extension Session {
         let notification = JSONRPCMessage.notification(method: "notifications/prompts/list_changed")
         try await transport?.send(notification)
     }
+    
+    public func sendCommonMsg(method: String, params: [String: AnyCodable]) async throws {
+        guard self.channel?.isActive == true else {
+            return
+        }
+        guard let data = try? JSONEncoder().encode(params),
+              let threadSafeParams = try? JSONDecoder().decode([String: AnyCodable].self, from: data) else {
+            return
+        }
+        let notifaction = JSONRPCMessage.notification(method: method, params: threadSafeParams)
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601WithTimeZone
+
+        let sendData = try encoder.encode(notifaction)
+        let string = String(data: sendData, encoding: .utf8) ?? ""
+        let message = SSEMessage(data: string)
+        await sendSSE(message)
+    }
 }

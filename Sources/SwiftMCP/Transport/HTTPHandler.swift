@@ -44,10 +44,16 @@ final class HTTPHandler: NSObject, ChannelInboundHandler, Identifiable, @uncheck
             // Initial HEAD Received
             case (.head(let head), _):
                 requestState = .head(head)
-
-            // BODY Received after HEAD
+            
             case (.body(let buffer), .head(let head)):
                 requestState = .body(head: head, data: buffer)
+
+            // BODY Received after previous BODY - 累积body数据
+            case (.body(let buffer), .body(let head, var existingBuffer)):
+                // 将新的buffer数据追加到现有的buffer中
+                var mutableBuffer = buffer
+                existingBuffer.writeBuffer(&mutableBuffer)
+                requestState = .body(head: head, data: existingBuffer)
 
             // BODY Received in an unexpected state
             case (.body, _):
